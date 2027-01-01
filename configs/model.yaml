@@ -1,0 +1,15 @@
+# One multilingual model: shared backbone + language embedding + per-language adapters
+backbone: conformer-encoder + vits-decoder
+sample_rate: 22050
+input: grapheme+ipa+tone
+languages: [yor, hau, ibo, swa, ewe, lin, twi, amh, wol, zul, xho, eng]
+adapter: lora-per-language
+tracks:
+  permissive: [common-voice-yo-28, fleurs-yor, common-voice-multilingual, fleurs-multilingual]
+  share_alike: [openslr-slr86-yo, bibletts-yo-slr129, bibletts-multilingual]
+  research_only: [mms-tts-yor]  # CC BY-NC, never commercial
+training:
+  stage1_asr: multilingual fine-tune, speaker-disjoint splits
+  stage2_tts_yoruba: tone-aware fine-tune, native-speaker MOS gate
+  stage3_adapters: add language = train adapter only
+  gpu: free Kaggle/Colab T4, checkpoint every epoch
