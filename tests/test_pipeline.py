@@ -11,3 +11,12 @@ def test_eval():
     assert evaluate.tone_error("báwo","bawo")>0
 def test_adapter_dormant():
     a=adapter.SpeechAdapter(checkpoint=None); assert a.status()["ready"] is False
+def test_bibletts_prepare(tmp_path=None):
+    import tempfile, pathlib
+    from steb_speech import bibletts
+    with tempfile.TemporaryDirectory() as d:
+        p=pathlib.Path(d)/"train"/"GEN"; p.mkdir(parents=True)
+        (p/"1.txt").write_text("Ẹ n lẹ́, báwo ni?",encoding="utf-8")
+        (p/"1.flac").write_bytes(b"x")
+        s=bibletts.prepare(d, pathlib.Path(d)/"out")
+        assert s["counts"]["train"]==1 and s["licence"]=="CC-BY-SA-4.0"
