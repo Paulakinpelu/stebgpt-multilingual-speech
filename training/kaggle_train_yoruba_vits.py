@@ -1,4 +1,4 @@
-"""Train Yoruba VITS TTS on Masakhane BibleTTS (SLR129) on free Kaggle T4.
+"""Train Yoruba VITS TTS on Masakhane BibleTTS (SLR129) on Kaggle T4 or HF ZeroGPU (Blackwell; Pro 40 min/day quota - use EPOCHS/checkpoint resume in chunks).
 
 Created by Steban Infotech. Data/weights licence: CC BY-SA 4.0.
 Attribution: Masakhane BibleTTS (Meyer et al. 2022); Biblica open.bible.
@@ -14,7 +14,24 @@ WORK = pathlib.Path(os.environ.get("WORK", "/kaggle/working" if pathlib.Path("/k
 EPOCHS = int(os.environ.get("EPOCHS", "200"))
 
 def sh(*a): subprocess.check_call(a)
+def install_deps():
+    """Deps FIRST (Python 3.13 fix): original PyPI `TTS` requires <3.12 and fails
+    on Kaggle/HF Python 3.13. Use maintained Idiap fork `coqui-tts` (>=0.27.4,
+    Python <3.14/<3.15) + `coqui-tts-trainer`; import name remains `TTS`.
+    Torch first (fork no longer bundles it); skip if Kaggle/HF already provides it."""
+    print("python", sys.version)
+    try:
+        import torch; print("torch present", torch.__version__, "cuda", torch.cuda.is_available())
+    except ImportError:
+        sh(sys.executable,"-m","pip","install","-q","torch","torchaudio","torchcodec")
+    try:
+        import TTS, trainer; print("coqui-tts present"); return
+    except ImportError:
+        pass
+    sh(sys.executable,"-m","pip","install","-q","coqui-tts>=0.27.4","coqui-tts-trainer","soundfile","librosa")
+    import TTS, trainer; print("coqui-tts installed", getattr(TTS,"__version__","?"))
 def main():
+    install_deps()
     WORK.mkdir(parents=True, exist_ok=True); os.chdir(WORK)
     if not pathlib.Path("yoruba.tgz").exists():
         print("downloading", URL); urllib.request.urlretrieve(URL, "yoruba.tgz")
@@ -28,7 +45,7 @@ def main():
         print("prepare via package failed, inline fallback", e); stats = {}
     print("stats", stats)
     # Resample + Coqui metadata (audio|text|speaker)
-    sh(sys.executable, "-m", "pip", "install", "-q", "TTS", "soundfile", "librosa")
+    install_deps()  # already run first in main; no-op if present
     import soundfile as sf, librosa
     for split in ("train", "dev", "test"):
         rows = [json.loads(l) for l in open(f"prepared/{split}.jsonl", encoding="utf-8")]
